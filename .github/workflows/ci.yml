@@ -1,0 +1,38 @@
+name: Execution Lab
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest discover -s tests -v
+      - run: python -m execution_lab reproduce --out build
+      - run: node --check execution_lab/ui/app.js
+      - name: Check packaged assets outside the source tree
+        run: |
+          python -m pip install .
+          cd "$RUNNER_TEMP"
+          execution-lab replay --seed 50 --shares 1000 --out installed-replay.json
+  service-and-browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: docker build -t execution-lab:ci .
+      - run: docker run -d --name execution-lab-ci --read-only --cap-drop=ALL -p 127.0.0.1:8000:8000 execution-lab:ci
+      - run: curl --fail --retry 12 --retry-connrefused --retry-delay 1 http://127.0.0.1:8000/healthz
+      - run: python -m pip install playwright==1.56.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python scripts/browser_smoke.py
+      - if: always()
+        run: docker logs execution-lab-ci

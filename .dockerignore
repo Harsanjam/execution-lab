@@ -1,0 +1,6 @@
+*
+!requirements-server.txt
+!execution_lab
+!execution_lab/**
+**/__pycache__/
+**/*.pyc

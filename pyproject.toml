@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "execution-lab"
+version = "1.0.0"
+description = "A reproducible model-based RL research workbench for equity order execution"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+server = ["waitress==3.0.2"]
+
+[project.scripts]
+execution-lab = "execution_lab.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["execution_lab"]
+
+[tool.setuptools.package-data]
+execution_lab = ["ui/*.html", "ui/*.css", "ui/*.js", "assets/*.json"]

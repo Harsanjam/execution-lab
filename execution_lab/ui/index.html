@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>Execution Lab · Order execution research</title>
+ <meta name="description" content="Replay simulated equity orders and compare execution policies on held-out market sessions.">
+ <style>/*__STYLE__*/</style>
+</head>
+<body>
+ <a class="skip" href="#main">Skip to research</a>
+ <header class="mast"><div class="wrap mast-inner">
+   <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Execution Lab</div>
+   <nav aria-label="Research views"><a href="#replay" data-view="replay">Replay</a><a href="#benchmark" data-view="benchmark">Benchmark</a><a href="#method" data-view="method">Method</a></nav>
+   <span class="market-label"><i></i>Synthetic market</span>
+ </div></header>
+ <main class="wrap" id="main" tabindex="-1">
+ <section id="view-replay" aria-labelledby="title-replay">
+  <div class="heading"><div><h1 id="title-replay">Order replay</h1><p>Compare four ways to fill the same order over one hour.</p></div><button class="outline" id="export" type="button">Export fills <span aria-hidden="true">↓</span></button></div>
+  <div class="controls">
+    <label>Market conditions<select id="regime"><option value="typical">Typical session</option><option value="thin">Thin liquidity</option><option value="shock">Liquidity shock</option></select></label>
+    <label>Order side<select id="side"><option value="buy">Buy</option><option value="sell">Sell</option></select></label>
+    <label>Parent order<select id="size"><option value="6000">6,000 shares</option><option value="12000" selected>12,000 shares</option><option value="24000">24,000 shares</option></select></label>
+    <label>Market seed<select id="seed"><option>91001</option><option>91002</option></select></label>
+  </div>
+  <div class="replay-grid">
+   <section class="card chart-card"><div class="card-head"><div><h2>Execution schedule</h2><p>Share of the order completed after each decision.</p></div><span class="hint">ET</span></div>
+    <div class="legends" id="legends" aria-label="Inspect a strategy"></div>
+    <canvas id="schedule" aria-label="Line chart comparing cumulative fills. Use the decision slider or fill ledger below for exact quantities." role="img"></canvas>
+    <div class="slider-row"><label for="step">Inspect decision</label><input id="step" type="range" min="0" max="11" value="4"><output for="step" id="step-output"></output></div>
+   </section>
+   <section class="card decision"><div class="card-head"><h2>Decision detail</h2><span id="clock" class="pill"></span></div>
+    <div class="decision-hero"><p id="selected-strategy"></p><strong id="child-size"></strong><span>shares placed at this decision</span></div>
+    <dl class="lines" id="decision-data"></dl>
+    <details class="sensitivity"><summary>What if the quote changed?</summary>
+     <p>Shares the strategy would place at this instant with the same time and inventory.</p>
+     <dl class="lines"><div><dt>Half the spread</dt><dd id="half-spread"></dd></div><div><dt>Twice the displayed depth</dt><dd id="double-depth"></dd></div></dl>
+    </details>
+   </section>
+  </div>
+  <section class="card result-card"><div class="card-head"><div><h2>Cost of the order</h2><p id="cost-caption"></p></div></div>
+   <div class="metrics"><div><span>Arrival shortfall</span><strong id="shortfall"></strong></div><div><span>Savings vs TWAP</span><strong id="saving"></strong></div><div><span>Average fill price</span><strong id="avg-fill"></strong></div></div>
+   <div class="breakdown" id="cost-breakdown"></div>
+  </section>
+  <details class="card ledger"><summary>Fill ledger <span id="ledger-strategy"></span></summary>
+   <div class="scroll-table" tabindex="0" aria-label="Decision-by-decision fills"><table><thead><tr><th scope="col">Time ET</th><th scope="col">Midprice</th><th scope="col">Spread</th><th scope="col">Placed</th><th scope="col">Fill price</th><th scope="col">Remaining</th></tr></thead><tbody id="ledger"></tbody></table></div>
+  </details>
+ </section>
+ <section id="view-benchmark" aria-labelledby="title-benchmark" hidden>
+  <div class="heading"><div><h1 id="title-benchmark">Holdout benchmark</h1><p>Four policies, identical market paths, one frozen model.</p></div></div>
+  <div class="bench-banner"><div><span>Per market condition</span><strong id="bench-n"></strong></div><div><span>Parent order</span><strong>Buy 12,000</strong></div><div><span>Uncertainty</span><strong>95% paired interval</strong></div></div>
+  <div class="controls single"><label>Market conditions<select id="bench-regime"><option value="typical">Typical session</option><option value="thin">Thin liquidity</option><option value="shock">Liquidity shock</option></select></label><p id="seed-range"></p></div>
+  <section class="card"><div class="card-head"><div><h2>Execution cost</h2><p>Arrival shortfall in basis points. Lower costs are better.</p></div></div>
+   <div class="scroll-table" tabindex="0" aria-label="Holdout costs"><table><thead><tr><th>Strategy</th><th>Mean cost</th><th>95th percentile cost</th><th>Avg. final trade</th></tr></thead><tbody id="bench-policies"></tbody></table></div>
+  </section>
+  <section class="card ledger"><div class="card-head"><div><h2>Learned policy vs each baseline</h2><p>Positive savings mean the learned policy was cheaper. Each pair uses the same market session.</p></div></div>
+   <div class="scroll-table" tabindex="0" aria-label="Paired savings"><table><thead><tr><th>Baseline</th><th>Mean savings</th><th>95% interval</th><th>Sessions won</th></tr></thead><tbody id="bench-pairs"></tbody></table></div>
+   <p class="note" id="finding"></p>
+  </section>
+ </section>
+ <section id="view-method" aria-labelledby="title-method" hidden>
+  <div class="heading"><div><h1 id="title-method">Research method</h1><p>What the model learns, what each fill costs, and what the evidence supports.</p></div></div>
+  <div class="method-grid">
+   <article class="card prose"><h2>One decision at a time</h2><p>A client chooses a side and quantity. Every five minutes the policy sees the current spread, displayed depth, time remaining and inventory. It chooses how many 500-share lots to execute. All residual inventory must trade at the final decision.</p><h3>Learned policy</h3><p>From 512 typical sessions, the trainer estimates trading costs and transitions between nine quote conditions. It works backward from the deadline to find the lowest expected total spread and impact cost. The frozen table maps time, inventory and quote condition to an order size.</p><h3>Three baselines</h3><p><b>TWAP</b> spreads shares evenly over time. <b>Volume profile</b> follows the average trading-volume pattern learned from the training sessions. <b>Liquidity rule</b> speeds up when the current spread is tight and more shares are displayed.</p></article>
+   <article class="card prose"><h2>Measuring execution</h2><p>Arrival shortfall compares the average fill with the midprice at the beginning of the order. One basis point (bp) is 0.01%. A positive cost means the client paid more on a buy or received less on a sell.</p><div class="formula">Shortfall = timing + spread + temporary impact</div><p>Each child crosses half the spread. The additional impact is 6 bp times the square root of child shares divided by displayed depth. Future midprices stay on the same path for every policy.</p><h3>Where the model can fail</h3><p>A temporary shock restores liquidity after five decisions. In a persistently thin market, waiting for better quotes can leave a large order near the deadline. Real venues also have fees, delays, partial fills and queue priority. The simulator assumes immediate fills and models temporary impact only.</p></article>
+  </div>
+  <section class="card prose references"><h2>Public research</h2><p>RBC Borealis describes Aiden’s execution problem and reinforcement-learning approach. Almgren and Chriss formalize the trade-off between trading cost and timing risk. This independent experiment uses a smaller model and its own synthetic data.</p><a href="https://rbcborealis.com/research-blogs/aiden-reinforcement-learning-for-order-execution/" target="_blank" rel="noreferrer">RBC Borealis · Reinforcement learning for order execution ↗</a><a href="https://doi.org/10.21314/JOR.2001.041" target="_blank" rel="noreferrer">Almgren &amp; Chriss · Optimal execution of portfolio transactions ↗</a></section>
+ </section>
+ </main>
+ <footer class="wrap"><span>Execution Lab <span id="release"></span></span><span id="model-id"></span></footer>
+ <script type="application/json" id="experiment">__EXPERIMENT_DATA__</script>
+ <script>/*__SCRIPT__*/</script>
+</body></html>
