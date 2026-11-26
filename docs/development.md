@@ -22,7 +22,7 @@ To exercise an installed copy, create a virtual environment, activate it, run `p
 | [Documentation tests](../tests/test_docs.py) | Relative Markdown links, local diagram blocks, and the numerical example used in the README. |
 | [Browser smoke test](../scripts/browser_smoke.py) | Scenario controls, keyboard slider, CSV export, benchmark navigation and a mobile-width check against a running service. |
 
-GitHub Actions runs research checks on Python 3.11 and 3.13, installs the package outside the source tree, and exercises a read-only Docker container with a real browser. The Actions tab records the outcome for each commit. [CI definition](../.github/workflows/ci.yml)
+GitHub Actions runs research checks on Python 3.11 and 3.13 and tests the installed package outside the source tree. The browser job runs on Ubuntu 24.04, waits for the container’s health response, then exercises the dashboard in Chromium. The Actions tab records the outcome for each commit. [CI definition](../.github/workflows/ci.yml)
 
 ## Rebuild and check a release
 
