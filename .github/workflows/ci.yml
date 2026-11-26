@@ -1,5 +1,8 @@
 name: Execution Lab
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -30,7 +33,8 @@ jobs:
           python-version: "3.11"
       - run: docker build -t execution-lab:ci .
       - run: docker run -d --name execution-lab-ci --read-only --cap-drop=ALL -p 127.0.0.1:8000:8000 execution-lab:ci
-      - run: curl --fail --retry 12 --retry-connrefused --retry-delay 1 http://127.0.0.1:8000/healthz
+      - name: Wait for the local HTTP service
+        run: curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 1 --retry-max-time 45 --max-time 3 http://127.0.0.1:8000/healthz
       - run: python -m pip install playwright==1.56.0
       - run: python -m playwright install --with-deps chromium
       - run: python scripts/browser_smoke.py
